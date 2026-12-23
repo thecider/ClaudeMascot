@@ -29,6 +29,7 @@ A tiny desktop character for Windows that tells you Claude's service status and 
 - **끌기**: 후드 뒷덜미를 잡혀 들린 채 원하는 곳으로 옮겨집니다. 위치는 기억합니다.
 - **쓰다듬기**: 버튼을 누르지 않은 채 머리 위에서 좌우로 문지르면 좋아합니다. 아플 때 쓰다듬으면 가끔 얼음주머니를 갈아 줍니다.
 - **걷기**: 가만히 두면 가끔 좌우로 몇 걸음 걷습니다. 클릭하면 멈추고, 오른쪽 클릭 → **걷기** 체크를 풀면 걷지 않습니다.
+- **중력**: 앱이나 탐색기 창 위에 놓으면 윗변에 착지해 돌아다니고, 창을 옮기면 따라갑니다. 창 끝에서 걸어 나가거나 창이 닫히면 떨어져 아래 창이나 작업표시줄 위에 다시 착지합니다. 최대화된 창과 화면 맨 위에 붙은 창에는 서지 않습니다. 오른쪽 클릭 → **중력** 체크를 풀면 놓은 자리에 떠 있습니다.
 - **식사 주기**: 오른쪽 클릭 → **식사 주기** → **햄버거**를 누르면 햄버거를 냠냠 먹습니다. 클릭하면 멈춥니다.
 - **행동**: 오른쪽 클릭 → **행동** → **걷기**를 누르면 기다리지 않고 바로 걷습니다. 걷기 체크를 풀어 두었어도 이때는 걷습니다.
 - **게임하기**: 오른쪽 클릭 → **게임하기**를 누르면 작은 게임 창이 뜹니다. 클릭(또는 스페이스)하면 캐릭터가 날아오르고, 기둥 틈을 지날 때마다 1점입니다. Esc나 창 닫기로 그만합니다. 최고 점수를 기억하고, 게임하는 동안 온 알림은 말풍선 없이 「최근 알림」에 쌓입니다.
@@ -68,6 +69,8 @@ A tiny desktop character for Windows that tells you Claude's service status and 
 | `sick_ice_1.png` ~ `sick_ice_4.png` | 아플 때 쓰다듬으면 가끔 나오는 얼음주머니 애니메이션 (없으면 `sick.png`). 네 장의 캐릭터 위치·크기를 똑같이 |
 | `walk_1.png` ~ `walk_4.png` | 오른쪽으로 걷는 4프레임. 왼쪽으로 걸을 땐 좌우를 뒤집어 씁니다 (없으면 그 캐릭터의 `idle_1.png` 로 미끄러지듯 걷습니다) |
 | `drag.png` | 끌 때. 후드 뒷덜미를 잡혀 들린 모습(그림 위쪽 가운데가 커서 위치). 없으면 그 캐릭터의 `idle_1.png` |
+| `fall_1.png`, `fall_2.png` | 떨어질 때 번갈아 나오는 2프레임 (없으면 그 캐릭터의 `drag.png`) |
+| `land_1.png`, `land_2.png` | 착지: 쪼그려 앉기 → 일어서기. 발 높이를 `idle_1` 과 똑같이 (없으면 그 캐릭터의 `idle_1.png`) |
 | `waiting.png` | Claude 가 내 답을 기다릴 때(손 들고 「?」 카드). 없으면 그 캐릭터의 `talk.png` |
 | `eat_1.png` ~ `eat_6.png` | 햄버거 먹기 6프레임: 들기 → 한 입 → 오물오물 2장 → 만족 2장. 여섯 장의 캐릭터 위치·크기를 똑같이 (없으면 그 캐릭터의 `idle_1.png`) |
 | `working_1.png` ~ `working_4.png` | Claude 가 일하는 동안 노트북 두드리기 4프레임: 타닥 2장 → 빠르게 → 잠깐 쉬며 뿌듯. 네 장의 캐릭터 위치·크기를 똑같이 (없으면 그 캐릭터의 `idle_1.png`) |
@@ -130,6 +133,7 @@ build.bat
 - **Drag**: pick it up by the back of its hood and move it anywhere; the position is remembered.
 - **Pet**: rub left and right over its head without pressing a button. Pet it while it's sick and it sometimes gets a fresh ice bag.
 - **Walk**: when left alone it sometimes takes a few steps left or right. Click to stop it; uncheck right-click → **걷기** (Walk) to turn walking off.
+- **Gravity**: drop it above an app or Explorer window and it lands on the top edge, walks around there and follows the window when you move it. When it walks off the edge or the window closes, it falls and lands on the next window below or on the taskbar. It does not stand on maximized windows or windows at the very top of the screen. Uncheck right-click → **중력** (Gravity) to let it float where you leave it.
 - **Feed**: right-click → **식사 주기** (Feed) → **햄버거** (Hamburger) and it munches a hamburger. Click to stop it.
 - **Actions**: right-click → **행동** (Actions) → **걷기** (Walk) and it starts walking right away, even with walking unchecked.
 - **Mini game**: right-click → **게임하기** (Play a game) opens a small game window. Click (or press Space) to fly up; each gap you pass is a point. Press Esc or close the window to stop. Your best score is kept, and notifications that arrive while you play go to recent notifications without a bubble.
@@ -157,6 +161,7 @@ build.bat
 Missing files fall back to the default character, so even a single `idle_1.png` works. `sick_pet` and `sick_ice_1..4` fall back to that character's own `sick.png`. Keep the character at the same position and size in all four `sick_ice` frames.
 `walk_1..4` are a 4-frame walk facing right (mirrored for walking left); without them the character slides using its own `idle_1.png`.
 `drag.png` is shown while dragging: the character lifted by the back of its hood (the top center of the image follows the cursor); without it, that character's `idle_1.png` is used.
+`fall_1..2` alternate while falling (without them, that character's `drag.png`), and `land_1..2` are the landing (squat → stand up; keep the feet at the same height as in `idle_1`; without them, `idle_1.png`).
 `eat_1..6` are a 6-frame hamburger snack (hold → bite → two chewing → two happy); keep the character at the same position and size in all six. Without them, that character's `idle_1.png` is used.
 `working_1..4` are a 4-frame laptop-typing loop shown while Claude works (two typing → fast → a proud pause); keep the character at the same position and size in all four. Without them, that character's `idle_1.png` is used.
 `weather_rain`, `weather_snow`, `weather_cold` and `weather_hot` are shown while it talks about the weather (umbrella / snowman / earmuffs and mittens / fan). Without them, that character's `talk.png` is used.

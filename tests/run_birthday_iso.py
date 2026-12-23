@@ -13,7 +13,7 @@ cm = importlib.util.module_from_spec(spec)
 loader.exec_module(cm)
 tmp = tempfile.mkdtemp()
 cm.DATA_DIR, cm.USAGE_GLOB, cm.CONFIG_PATH = tmp, os.path.join(tmp, "usage-*.json"), os.path.join(tmp, "mascot.json")
-json.dump({"x": 300, "y": 300, "birthdays": {}}, open(cm.CONFIG_PATH, "w"))
+json.dump({"x": 300, "y": 300, "gravity": False, "birthdays": {}}, open(cm.CONFIG_PATH, "w"))
 cm.Mascot.fetch_status = lambda self: None
 cm.SESSIONS_GLOB = os.path.join(tempfile.mkdtemp(), '*.json')
 cm.TALK_MS = cm.OUTAGE_TALK_MS = 800
@@ -39,7 +39,7 @@ def click():
 
 
 def set_birthday(day):
-    json.dump({"x": m.x, "y": m.y, "birthdays": {"Alice": day}}, open(cm.CONFIG_PATH, "w"))
+    json.dump({"x": m.x, "y": m.y, "gravity": False, "birthdays": {"Alice": day}}, open(cm.CONFIG_PATH, "w"))
 
 
 steps = []

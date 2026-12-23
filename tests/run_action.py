@@ -21,11 +21,12 @@ cm.SESSIONS_GLOB = os.path.join(tmp, "sessions", "*.json")
 cm.Mascot.fetch_status = lambda self: None
 cm.Mascot.greet_on_start = lambda self: None
 cm.WALK_EVERY_MS = (600_000, 600_000)
+cm.WALK_DISTANCE = (200, 200)  # 짧게 뽑히면 다음 단계(1.5초 뒤) 전에 다 걸어 버린다
 cm.MOOD_POLL_MS = 10 ** 7
 cm.GAME_TICK_MS = 10 ** 7
 cm.app_version = lambda: None
 with open(cm.CONFIG_PATH, "w", encoding="utf-8") as f:
-    json.dump({"x": 1000, "y": 600, "walk": False, "birthdays": {}}, f)  # 저절로 걷기는 꺼 둔 사람
+    json.dump({"x": 1000, "y": 600, "gravity": False, "walk": False, "birthdays": {}}, f)  # 저절로 걷기는 꺼 둔 사람
 
 m = cm.Mascot()
 results = []

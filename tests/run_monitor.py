@@ -25,7 +25,7 @@ cm.MOOD_POLL_MS = 10 ** 7
 cm.GAME_TICK_MS = 10 ** 7
 cm.app_version = lambda: None
 with open(cm.CONFIG_PATH, "w", encoding="utf-8") as f:
-    json.dump({"x": 3200, "y": 600, "birthdays": {}}, f)  # 서브 모니터에 저장된 위치로 켠다
+    json.dump({"x": 3200, "y": 600, "gravity": False, "birthdays": {}}, f)  # 서브 모니터에 저장된 위치로 켠다
 
 m = cm.Mascot()
 results = []

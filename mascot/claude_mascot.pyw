@@ -1,11 +1,13 @@
 # Claude Mascot: 바탕화면에 SD 캐릭터를 띄워 Claude 상태와 사용량에 반응한다 (Windows 전용).
 # 데이터: ~/.claude/claude-status/usage-<계정>.json (Claude Code 플러그인 usage-status-bridge 가 쓴다, 없으면 상태만), status.claude.com 공개 API.
 # 이미지(images/*.png, 투명 배경)는 Windows 레이어드 창으로 픽셀 단위 투명도를 살려 그린다(가장자리가 부드러운 그림이라 색 빼기 방식은 계단이 진다).
-# 조작: 클릭 = 사용량 말하기(말풍선), 끌기 = 후드 뒷덜미를 잡혀 들린 drag 그림으로 이동(위치 기억), 오른쪽 클릭 = 메뉴(사용량 말하기/장애 상세 열기/식사 주기/게임하기/날씨/걷기/작업 알림/스케줄 알림/사용량 알림/예약 작업/최근 알림/숨기기/완전히 종료).
+# 조작: 클릭 = 사용량 말하기(말풍선), 끌기 = 후드 뒷덜미를 잡혀 들린 drag 그림으로 이동(위치 기억), 오른쪽 클릭 = 메뉴(사용량 말하기/장애 상세 열기/식사 주기/게임하기/날씨/걷기/중력/작업 알림/스케줄 알림/사용량 알림/예약 작업/최근 알림/숨기기/완전히 종료).
 # 날씨: 오른쪽 클릭 「날씨 > 위치 정하기」로 도시를 찾아 후보 중 고르면(기본은 안 정함 = 날씨 안 말함) 하루 한 번 5시 이후 처음 켜질 때·처음 한가할 때 인사와 함께 오늘 날씨,
 #   비·눈 확률이 높으면 우산 한마디. 「날씨 > 오늘 날씨」로 언제든 다시 묻는다. 날씨는 Open-Meteo(키 없음).
 #   날씨를 말하는 동안은 우산(비)·눈사람(눈)·귀마개와 장갑(체감 한파)·선풍기(체감 폭염) 그림으로 말한다.
 # 걷기: 「걷기」가 체크돼 있으면(기본) 한가할 때 가끔 지금 높이에서 좌우로 몇 걸음 걷는다(walk_1~4, 왼쪽은 좌우 반전). 누르면 멈춘다.
+# 중력: 「중력」이 체크돼 있으면(기본) 놓은 자리에서 떨어져(fall_1·2) 아래에 있는 창 윗변이나 작업표시줄 위에 착지한다(land_1·2). 딛고 있는 창을 옮기면 따라가고,
+#   창이 없어지거나 다른 창이 발밑을 덮으면 떨어진다. 걷다 창 끝에 닿으면 반은 돌아서고 반은 걸어 나가 떨어진다.
 # 식사 주기: 오른쪽 클릭 「식사 주기 > 햄버거」를 누르면 햄버거를 먹는다(eat_1~6, 약 7초). 누르거나 말하면 멈춘다.
 # 게임하기: 오른쪽 클릭 「게임하기」 = 별도 창에서 플래피 버드식 미니 게임(클릭·스페이스 = 날아오르기, Esc = 그만). 최고 점수는 mascot.json 의 game_best.
 #   게임 중에는 본체를 숨기고, 알림(장애 포함)은 말풍선 없이 「최근 알림」에만 남긴다.
@@ -131,6 +133,19 @@ WALK_EVERY_MS = (20_000, 60_000)  # 이 사이 무작위 간격으로 걸을지 
 WALK_DISTANCE = (60, 200)  # 한 번에 걷는 거리(px) 범위
 WALK_TICK_MS = 180  # 이 간격마다 한 프레임·WALK_STEP px (그림 보폭에 맞춘 값: 작으면 발이 미끄러져 보인다)
 WALK_STEP = 10
+# 중력: 창 윗변과 작업표시줄을 딛는다. 움직임이 거슬리면 아래 속도와 확률부터 고친다
+FOOT_GAP = 8  # 그림 발밑의 투명 여백(px): 발 높이 = y + HEIGHT - FOOT_GAP
+LAND_SNAP = 24  # 발에서 위아래 이 안에 디딜 곳이 있으면 떨어지지 않고 바로 붙는다 (제목 줄에 겹쳐 놓기 쉬워서)
+GRAVITY = 2400  # px/s²
+FALL_MAX = 1400  # px/s
+FALL_TICK_MS = 16
+FALL_FRAMES = ("fall_1", "fall_2")
+FALL_FRAME_S = 0.12  # 이 간격으로 두 그림을 번갈아 보인다
+LAND_SEQUENCE = (("land_1", 150), ("land_2", 400))  # 떨어져 착지한 뒤 (그림, 보여 줄 ms). 장애·점검·피곤이면 건너뛴다
+LAND_FRAMES = tuple(name for name, _ in LAND_SEQUENCE)
+GROUND_TICK_MS = 50  # 딛고 있는 창의 위치를 보는 간격
+COVER_EVERY = 4  # 이 틱마다 한 번은 창이 그대로여도 다른 창이 발밑을 덮었는지 본다
+EDGE_FALL_CHANCE = 0.5  # 걷다 창 끝에 닿았을 때 돌아서지 않고 떨어질 확률
 # 햄버거 먹기: 「식사 주기 > 햄버거」를 누를 때 한 번 (그림, 보여 줄 ms). 들고 → 한 입 → 오물오물 두 번 → 한 입 더 → 만족(다 먹고 2초 더 머문다)
 EAT_FRAMES = ("eat_1", "eat_2", "eat_3", "eat_4", "eat_5", "eat_6")
 EAT_SEQUENCE = (("eat_1", 800), ("eat_2", 450), ("eat_3", 350), ("eat_4", 350), ("eat_3", 350), ("eat_4", 350),
@@ -140,11 +155,11 @@ WORKING_FRAMES = ("working_1", "working_2", "working_3", "working_4")
 WORKING_SEQUENCE = (("working_1", 300), ("working_2", 300), ("working_1", 300), ("working_2", 300), ("working_3", 250),
                     ("working_2", 300), ("working_3", 250), ("working_1", 300), ("working_2", 300), ("working_4", 1500))
 IMAGE_NAMES = ("idle_1", "idle_2", "idle_3", "idle_4", "talk", "sick", "maintenance", "tired", "pet", "sleep", "birthday", "goodnight",
-               "sick_pet", "sick_ice_1", "sick_ice_2", "sick_ice_3", "sick_ice_4", "drag", "waiting") + WALK_FRAMES + EAT_FRAMES + WORKING_FRAMES + WEATHER_FRAMES
+               "sick_pet", "sick_ice_1", "sick_ice_2", "sick_ice_3", "sick_ice_4", "drag", "waiting") + WALK_FRAMES + EAT_FRAMES + WORKING_FRAMES + WEATHER_FRAMES + FALL_FRAMES + LAND_FRAMES
 # 그림이 없으면 같은 캐릭터의 이 그림으로 (사용자 캐릭터에 다른 캐릭터가 섞여 보이지 않게, 걷는 그림이 없으면 idle_1 로 미끄러지듯)
 FALLBACK_IMAGES = {"sick_pet": "sick", "sick_ice_1": "sick", "sick_ice_2": "sick", "sick_ice_3": "sick", "sick_ice_4": "sick",
-                   "drag": "idle_1", "waiting": "talk", **{name: "idle_1" for name in WALK_FRAMES + EAT_FRAMES + WORKING_FRAMES},
-                   **{name: "talk" for name in WEATHER_FRAMES}}
+                   "drag": "idle_1", "waiting": "talk", **{name: "idle_1" for name in WALK_FRAMES + EAT_FRAMES + WORKING_FRAMES + LAND_FRAMES},
+                   **{name: "talk" for name in WEATHER_FRAMES}, **{name: "drag" for name in FALL_FRAMES}}
 # 끌기: drag 그림의 후드 뒷덜미 위치(그림 너비·높이 비율). 어디를 눌렀든 이 점이 커서 아래로 와서 뒷덜미를 집어 든 것처럼 보인다
 DRAG_ANCHOR = (0.5, 0.08)
 # 아플 때 쓰다듬기: 보통은 sick_pet + 한마디, ICE_CHANCE 확률로 얼음주머니 갈아주기 애니메이션(그림, 보여 줄 ms)
@@ -214,7 +229,65 @@ user32.GetMonitorInfoW.argtypes = [wt.HMONITOR, ctypes.POINTER(MONITORINFO)]
 MONITOR_DEFAULTTONEAREST = 2
 GWL_EXSTYLE = -20
 WS_EX_LAYERED = 0x80000
+WS_EX_TRANSPARENT = 0x20
+WS_EX_TOOLWINDOW = 0x80
 ULW_ALPHA = 2
+DWMWA_CLOAKED = 14
+
+EnumWindowsProc = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+user32.EnumWindows.argtypes = [EnumWindowsProc, wt.LPARAM]
+user32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
+user32.IsWindowVisible.argtypes = user32.IsIconic.argtypes = user32.IsZoomed.argtypes = [wt.HWND]
+user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
+user32.GetClassNameW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
+dwmapi = ctypes.windll.dwmapi
+dwmapi.DwmGetWindowAttribute.argtypes = [wt.HWND, wt.DWORD, ctypes.c_void_p, wt.DWORD]
+
+
+def window_rect(hwnd):
+    # 화면에 보이는 창이면 (left, top, right, bottom, 최대화), 닫혔거나 최소화·숨김·다른 가상 데스크톱이면 None
+    # 우리 창과 같은 좌표계인 GetWindowRect 를 쓴다(DWM 겉테두리는 실제 픽셀이라 배율이 있으면 어긋날 수 있다). 좌우에 안 보이는 테두리 7px 가 들어 있다
+    if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+        return None
+    cloaked, rect = wt.DWORD(), wt.RECT()
+    dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, ctypes.byref(cloaked), ctypes.sizeof(cloaked))
+    if cloaked.value or not user32.GetWindowRect(hwnd, ctypes.byref(rect)) or rect.right <= rect.left or rect.bottom <= rect.top:
+        return None
+    return rect.left, rect.top, rect.right, rect.bottom, bool(user32.IsZoomed(hwnd))
+
+
+def list_windows():
+    # 보이는 창들 [(hwnd, left, top, right, bottom, 최대화)], 앞에 있는 창부터. 우리 창·바탕화면·도구 창·클릭이 통과하는 오버레이는 뺀다
+    windows, mine, name = [], os.getpid(), ctypes.create_unicode_buffer(64)
+
+    def visit(hwnd, _):
+        if user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT):
+            return True
+        rect = window_rect(hwnd)
+        if rect is None:
+            return True
+        pid = wt.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        user32.GetClassNameW(hwnd, name, len(name))
+        if pid.value != mine and name.value not in ("Progman", "WorkerW"):
+            windows.append((hwnd, *rect))
+        return True
+
+    user32.EnumWindows(EnumWindowsProc(visit), 0)
+    return windows
+
+
+def find_ground(windows, x, from_y, to_y, area):
+    # 발이 from_y 에서 to_y 까지 지나갈 때 처음 닿는 디딜 곳 (hwnd, 높이). 작업 영역 바닥이면 hwnd 는 None, 없으면 None. x 는 몸 가운데
+    # 최대화된 창, 머리가 화면 위로 잘리는 창, 그 자리의 윗변이 앞 창에 가려진 창은 딛지 않는다
+    best = None
+    for i, (hwnd, left, top, right, _, zoomed) in enumerate(windows):
+        if (zoomed or not left <= x < right or not from_y <= top <= min(to_y, area[3]) or top - (HEIGHT - FOOT_GAP) < area[1]
+                or (best is not None and top >= best[1])):
+            continue
+        if not any(l <= x < r and t <= top < b for _, l, t, r, b, _ in windows[:i]):
+            best = (hwnd, top)
+    return best or ((None, area[3]) if to_y >= area[3] else None)
 
 
 def paint_layered(hwnd, image, x, y):
@@ -899,6 +972,9 @@ class Mascot:
         self.closing = False
         self.tray_characters = []  # 트레이 메뉴를 만들 때 본 캐릭터 폴더 목록
         self.walking = None  # 걷는 중이면 [방향(1 오른쪽, -1 왼쪽), 남은 px, 프레임 번호]
+        self.ground = None  # 딛고 있는 곳 (hwnd, window_rect), 작업표시줄 위면 (None, None). 중력이 꺼졌거나 떨어지거나 들려 있으면 None
+        self.falling = None  # 떨어지는 중이면 [속도 px/s, 발 높이, 마지막 틱 시각, 시작 시각]
+        self.landing = None  # 착지 그림을 보이는 중이면 [LAND_SEQUENCE 위치]
         self.eating = None  # 먹는 중이면 [EAT_SEQUENCE 위치]
         self.sessions = []  # 브리지가 쓴 세션 상태들 (load_sessions)
         self.working = None  # 작업 중 그림을 돌리는 중이면 [WORKING_SEQUENCE 위치]
@@ -952,6 +1028,8 @@ class Mascot:
         self.menu.add_cascade(label="날씨", menu=self.weather_menu)
         self.walk_enabled = tk.BooleanVar(self.root, (config or {}).get("walk", True))
         self.menu.add_checkbutton(label="걷기", variable=self.walk_enabled, command=lambda: self.save_config(walk=self.walk_enabled.get()))
+        self.gravity_enabled = tk.BooleanVar(self.root, (config or {}).get("gravity", True))
+        self.menu.add_checkbutton(label="중력", variable=self.gravity_enabled, command=self.toggle_gravity)
         self.notify_enabled = tk.BooleanVar(self.root, (config or {}).get("notify", True))
         self.menu.add_checkbutton(label="작업 알림", variable=self.notify_enabled, command=lambda: self.save_config(notify=self.notify_enabled.get()))
         self.inbox_enabled = tk.BooleanVar(self.root, (config or {}).get("inbox_notify", True))
@@ -991,6 +1069,8 @@ class Mascot:
 
         self.check_usage()  # 처음 보는 계정·창은 기억만 한다: 켤 때 이미 넘은 단계는 말하지 않는다
         self.show()
+        self.start_fall()
+        self.ground_tick()
         self.rotate_idle()
         # 첫 poll_mood 는 타이머로: 바로 부르면 생일 축하가 시작 인사(1초 뒤)보다 먼저 끼어든다
         self.root.after(MOOD_POLL_MS, self.poll_mood)
@@ -1021,7 +1101,7 @@ class Mascot:
         return pick_mood(self.status["status"]["indicator"] if self.status else None, load_accounts(), datetime.datetime.now(datetime.timezone.utc))
 
     def current(self):
-        # 우선순위: 잘자요 > 끌기 > 아플 때 쓰다듬기(얼음주머니·sick_pet) > 시킨 걷기 > 햄버거 먹기 > 그림 있는 말풍선(날씨·알림) > 장애·점검·피곤
+        # 우선순위: 잘자요 > 끌기 > 떨어지기 > (장애·점검·피곤이 아니면) 착지 > 아플 때 쓰다듬기(얼음주머니·sick_pet) > 시킨 걷기 > 햄버거 먹기 > 그림 있는 말풍선(날씨·알림) > 장애·점검·피곤
         #   > 저절로 걷기 > 쓰다듬기 > 생일 축하 말풍선 > 말하기 > 작업 중 > 잠 > 생일 > 평상시
         # 작업 중에는 평상시 그림이 아니라서 걷기가 시작되지 않고 잠들지도 않는다
         # 장애·점검·피곤 이미지는 그냥 말할 때·저절로 걸을 때도 유지한다: 아픈 모습이 바로 보여야 직관적이다. talk 는 평상시에 말할 때만
@@ -1031,7 +1111,11 @@ class Mascot:
             return "goodnight"
         if self.dragging:
             return "drag"
+        if self.falling:
+            return FALL_FRAMES[int((self.falling[2] - self.falling[3]) / FALL_FRAME_S) % len(FALL_FRAMES)]
         mood = self.mood()
+        if self.landing and not mood:
+            return LAND_SEQUENCE[self.landing[0]][0]
         if mood == "sick" and self.petting:
             return self.ice_frame or "sick_pet"
         if self.walking and (self.walk_asked or not mood):
@@ -1490,6 +1574,7 @@ class Mascot:
 
     def hide_window(self):
         self.stop_walk()
+        self.ground = self.falling = self.landing = None  # 다시 보일 때 발밑을 새로 확인한다
         if self.bubble is not None:
             self.stop_talking(self.bubble)
         self.root.withdraw()
@@ -1512,6 +1597,7 @@ class Mascot:
         # 다시 보일 때 그림을 새로 넣는다: 숨김 동안 바뀐 상태도 반영된다
         self.shown = None
         self.show()
+        self.start_fall()
         self.root.lift()
 
     def quit(self):
@@ -1642,7 +1728,7 @@ class Mascot:
 
     def can_walk(self):
         return ((self.walk_enabled.get() or self.walk_asked) and not self.closing and self.bubble is None and self.press is None
-                and not self.menu_open and self.root.state() != "withdrawn")
+                and self.falling is None and self.landing is None and not self.menu_open and self.root.state() != "withdrawn")
 
     def start_walk(self):
         # 저절로 걸을 때는 평상시 그림일 때만. 메뉴로 시키면 작업 중·잠·생일·장애·피곤 그림이어도 걷는다
@@ -1661,7 +1747,8 @@ class Mascot:
         if remaining <= 0 or not self.can_walk():
             self.stop_walk()
             return
-        if self.walk_room(direction) <= 0:  # 모서리: 돌아선다
+        # 모서리: 돌아선다. 딛고 있는 창의 끝이면 EDGE_FALL_CHANCE 로 그대로 걸어 나간다
+        if self.walk_room(direction) <= 0 or (self.off_edge(direction * min(WALK_STEP, remaining)) and random.random() >= EDGE_FALL_CHANCE):
             direction = walking[0] = -direction
         step = min(WALK_STEP, remaining, self.walk_room(direction))
         if step <= 0:  # 양쪽 다 막혔다(작업 영역이 캐릭터보다 좁다)
@@ -1674,6 +1761,9 @@ class Mascot:
         self.show()
         if not self.shown.startswith("walk"):  # 장애·점검·피곤 등 걷는 그림보다 앞서는 상태가 됐다
             self.stop_walk()
+            return
+        if self.off_edge():
+            self.start_fall()
             return
         self.root.after(WALK_TICK_MS, self.walk_tick, walking)
 
@@ -1699,6 +1789,102 @@ class Mascot:
         self.walking = None
         self.save_config(x=self.x, y=self.y)
         self.show()
+
+    # 중력: start_fall → fall_tick → land. 딛고 있는 동안은 ground_tick 이 창을 따라가다 발밑이 없어지면 다시 start_fall
+    def center_x(self):
+        return self.x + self.images["idle_1"].width // 2
+
+    def move_to(self, x, y):
+        self.x, self.y = x, y
+        self.root.geometry(f"+{x}+{y}")
+        self.place_bubble()
+        self.show()
+
+    def off_edge(self, dx=0):
+        # 딛고 있는 창의 좌우 끝을 벗어났나 (dx 만큼 더 갔을 때)
+        rect = self.ground[1] if self.ground else None
+        return rect is not None and not rect[0] <= self.center_x() + dx < rect[2]
+
+    def start_fall(self):
+        # 발 가까이에 디딜 곳이 있으면 바로 붙고, 없으면 떨어지기 시작한다. 들려 있거나 숨겨졌거나 종료 중이면 멈춰 있는다
+        self.ground = self.landing = None
+        if not self.gravity_enabled.get() or self.falling or self.press is not None or self.closing or self.root.state() == "withdrawn":
+            return
+        self.walking, self.walk_asked = None, False  # stop_walk 와 달리 저장하지 않는다: 위치는 착지할 때 저장한다
+        area = self.work_area()
+        self.x = max(area[0], min(self.x, area[2] - self.images["idle_1"].width))
+        foot = self.y + HEIGHT - FOOT_GAP
+        found = find_ground(list_windows(), self.center_x(), foot - LAND_SNAP, foot + LAND_SNAP, area)
+        if found:
+            self.stand(found)
+            return
+        now = time.monotonic()
+        self.falling = [0.0, foot, now, now]
+        self.show()
+        self.root.after(FALL_TICK_MS, self.fall_tick, self.falling)
+
+    def fall_tick(self, falling):
+        if falling is not self.falling or self.closing:  # 그 사이 잡혔거나 숨겨졌거나 종료 중
+            return
+        speed, foot, last, _ = falling
+        now = time.monotonic()  # 틱 간격이 흔들려서 지난 시간으로 계산한다
+        speed = min(FALL_MAX, speed + GRAVITY * (now - last))
+        to = foot + speed * (now - last)
+        falling[:3] = speed, to, now
+        found = find_ground(list_windows(), self.center_x(), foot, to, self.work_area())
+        if not found:
+            self.move_to(self.x, round(to) - HEIGHT + FOOT_GAP)
+            self.root.after(FALL_TICK_MS, self.fall_tick, falling)
+            return
+        self.falling = None
+        self.landing = [0]
+        self.stand(found)
+        self.root.after(LAND_SEQUENCE[0][1], self.land_tick, self.landing)
+
+    def stand(self, found):
+        hwnd, top = found
+        self.ground = (hwnd, window_rect(hwnd) if hwnd else None)
+        self.move_to(self.x, top - HEIGHT + FOOT_GAP)
+        self.save_config(x=self.x, y=self.y)
+
+    def land_tick(self, landing):
+        if landing is not self.landing:
+            return
+        landing[0] += 1
+        if landing[0] == len(LAND_SEQUENCE):
+            self.landing = None
+        else:
+            self.root.after(LAND_SEQUENCE[landing[0]][1], self.land_tick, landing)
+        self.show()
+
+    def ground_tick(self, count=0):
+        if self.ground and self.press is None and not self.closing:
+            self.check_ground(count % COVER_EVERY == 0)
+        self.root.after(GROUND_TICK_MS, self.ground_tick, count + 1)
+
+    def check_ground(self, look):
+        # 딛고 있는 창이 움직였으면 따라간다(크기가 바뀌었으면 위아래만). 움직였거나 look 이면 아직 발밑이 그 창의 보이는 윗변인지 본다
+        hwnd, old = self.ground
+        if hwnd:
+            rect = window_rect(hwnd)
+            if rect is None or old is None or rect[4]:  # old 가 None = 착지하는 순간 사라졌던 창
+                self.start_fall()
+                return
+            if rect != old:
+                same_size = (rect[2] - rect[0], rect[3] - rect[1]) == (old[2] - old[0], old[3] - old[1])
+                self.ground, look = (hwnd, rect), True
+                self.move_to(self.x + (rect[0] - old[0] if same_size else 0), self.y + rect[1] - old[1])
+        if look:
+            foot = self.y + HEIGHT - FOOT_GAP
+            if find_ground(list_windows() if hwnd else [], self.center_x(), foot, foot, self.work_area()) != (hwnd, foot):
+                self.start_fall()
+
+    def toggle_gravity(self):
+        # 끄면 떨어지던 중이어도 그 자리에 멈춰 떠 있는다
+        self.ground = self.falling = self.landing = None
+        self.save_config(gravity=self.gravity_enabled.get(), x=self.x, y=self.y)
+        self.show()
+        self.start_fall()
 
     # 식사 주기(햄버거): EAT_SEQUENCE 를 한 번 돈다. 걷던 중이면 멈추고, 먹던 중이면 처음부터. 누르거나 말하면 멈춘다
     def feed(self):
@@ -1732,6 +1918,9 @@ class Mascot:
         self.stop_eat()
         self.last_touch = time.monotonic()
         self.press = (event.x_root, event.y_root)
+        if self.falling or self.landing:  # 떨어지는 중에도 잡을 수 있다
+            self.falling = self.landing = None
+            self.show()
 
     def on_drag(self, event):
         if self.press is None:
@@ -1754,6 +1943,8 @@ class Mascot:
         self.press = None
         if not self.dragging:
             self.speak_clicked()
+            if self.ground is None:  # 떨어지다 잡혔다: 마저 떨어진다
+                self.start_fall()
             return
         self.dragging = False
         left, top, right, bottom = self.work_area()
@@ -1762,7 +1953,10 @@ class Mascot:
         self.root.geometry(f"+{self.x}+{self.y}")
         self.place_bubble()
         self.show()
-        self.save_config(x=self.x, y=self.y)
+        if self.gravity_enabled.get():
+            self.start_fall()
+        else:
+            self.save_config(x=self.x, y=self.y)
 
 
 kernel32 = ctypes.windll.kernel32

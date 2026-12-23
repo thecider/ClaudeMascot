@@ -25,7 +25,7 @@ cm.MOOD_POLL_MS = 10 ** 7
 cm.GAME_TICK_MS = 10 ** 7
 cm.app_version = lambda: None
 with open(cm.CONFIG_PATH, "w", encoding="utf-8") as f:
-    json.dump({"x": 600, "y": 500, "birthdays": {}}, f)
+    json.dump({"x": 600, "y": 500, "gravity": False, "birthdays": {}}, f)
 
 m = cm.Mascot()
 results = []
